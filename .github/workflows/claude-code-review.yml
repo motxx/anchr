@@ -56,3 +56,20 @@ jobs:
           prompt: '/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }}'
           # See https://github.com/anthropics/claude-code-action/blob/main/docs/usage.md
           # or https://code.claude.com/docs/en/cli-reference for available options
+
+      - name: Identify Claude service errors
+        if: failure() && steps.claude-review.outcome == 'failure'
+        env:
+          EXECUTION_FILE: ${{ steps.claude-review.outputs.execution_file }}
+        run: |
+          # Only emit fixed diagnostics. The transcript may contain private data.
+          if [[ -f "$EXECUTION_FILE" ]]; then
+            jq -r '
+              [.. | objects | select(.type == "result" and .is_error == true) | .result | strings] | join(" ") |
+              if test("unauthenticated|authentication|unauthorized|invalid.*token|token.*expired|not logged in|401"; "i") then
+                "::error::Claude authentication failed. Renew the repository OAuth credential."
+              elif test("credit balance|billing|usage limit|rate limit|quota|429"; "i") then
+                "::error::Claude usage is limited. Check the account quota and billing."
+              else "Claude returned no recognized service diagnostic." end
+            ' "$EXECUTION_FILE"
+          fi
