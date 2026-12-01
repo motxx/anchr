@@ -28,6 +28,8 @@ services:
     ports:
       - "${ANCHR_TLSN_TCP_PORT:-7046}:7046"
       - "${ANCHR_TLSN_WS_PORT:-7047}:7047"
+    environment:
+      - ANCHR_TLSN_NOTARY_PRIVATE_KEY_HEX
 
   # --- Lightning regtest stack ---
 

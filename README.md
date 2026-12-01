@@ -94,6 +94,29 @@ deno task --cwd examples/paid-request-simulation smoke
 
 See the [threat model](docs/threat-model.md) for the assumptions behind each exchange.
 
+### Configure the TLSNotary notary key
+
+TLSNotary notaries must set `ANCHR_TLSN_NOTARY_PRIVATE_KEY_HEX` to one
+persistent secp256k1 private key. `tlsn-server` prints the corresponding
+compressed public key at startup. Configure that public key on every Oracle:
+
+```ts
+import { ProofSchema } from "@anchr/sdk";
+
+const verificationOptions = {
+  schemaOptions: {
+    [ProofSchema.TlsnV1]: {
+      notaryPublicKey: "<compressed secp256k1 public key as hex>",
+    },
+  },
+};
+```
+
+The SDK passes the pin to `tlsn-verifier`; missing or mismatched pins fail
+verification. Local in-process or WebSocket prover modes also require
+`ANCHR_TLSN_NOTARY_PRIVATE_KEY_HEX` because those modes sign the attestation
+inside `tlsn-prove`.
+
 ## Use Anchr in your application
 
 ### Publish a request to a relay

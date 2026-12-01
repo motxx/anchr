@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
+      pull-requests: read # Gitleaks reads the commits in the pull request.
 
     steps:
       - name: Harden runner
