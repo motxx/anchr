@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="540" viewBox="0 0 1080 540"
+     role="img" aria-labelledby="title desc">
+  <title id="title">One paid request in a customer's plan</title>
+  <desc id="desc">The customer application chooses a step to delegate and decides how to use the result. In the Anchr exchange, the Provider returns work with proof. The Oracle verifies the proof for payment release.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0 0 8 4 0 8Z" fill="#393939"/>
+    </marker>
+  </defs>
+
+  <rect width="1080" height="540" fill="#fff"/>
+  <rect x="16" y="16" width="1048" height="184" fill="#edf5ff"/>
+  <rect x="16" y="200" width="1048" height="324" fill="#f4f4f4"/>
+
+  <g font-family="'IBM Plex Sans', 'Helvetica Neue', Arial, sans-serif" fill="#161616">
+    <g font-size="20" font-weight="600">
+      <text x="48" y="56">Customer application</text>
+      <text x="48" y="248">Anchr paid request</text>
+    </g>
+
+    <g fill="#fff" stroke="#8d8d8d">
+      <rect x="48" y="80" width="344" height="88"/>
+      <rect x="688" y="80" width="344" height="88"/>
+      <rect x="48" y="280" width="344" height="104"/>
+      <rect x="432" y="416" width="248" height="80"/>
+      <rect x="792" y="416" width="240" height="80"/>
+    </g>
+    <g fill="#0f62fe">
+      <rect x="48" y="80" width="4" height="88"/>
+      <rect x="688" y="80" width="4" height="88"/>
+    </g>
+
+    <g fill="none" stroke="#393939" stroke-width="1.5" marker-end="url(#arrow)">
+      <path d="M320 168V279"/>
+      <path d="M392 328H856V169"/>
+      <path d="M216 384V456H431"/>
+      <path d="M680 456H791"/>
+    </g>
+
+    <g font-size="24" font-weight="600">
+      <text x="72" y="120">Request outside help</text>
+      <text x="712" y="120">Continue the plan</text>
+      <text x="72" y="320">Provider</text>
+      <text x="456" y="448">Oracle</text>
+      <text x="816" y="448">Provider</text>
+    </g>
+    <g font-size="20">
+      <text x="72" y="148">Specify the result and proof.</text>
+      <text x="712" y="148">Decide whether to use the result.</text>
+      <text x="72" y="352">Returns work with proof.</text>
+      <text x="456" y="480">Verifies the proof.</text>
+      <text x="816" y="480">Redeems payment.</text>
+    </g>
+    <g font-size="18" fill="#393939">
+      <text x="336" y="232">Request and budget</text>
+      <text x="560" y="312">Work</text>
+      <text x="296" y="440">Proof</text>
+      <text x="736" y="440" text-anchor="middle">On release</text>
+    </g>
+  </g>
+</svg>
