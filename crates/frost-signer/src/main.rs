@@ -1,7 +1,7 @@
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand};
 use frost_secp256k1_tr as frost;
-use rand::thread_rng;
+use rand::rng;
 use serde_json::json;
 use std::collections::BTreeMap;
 
@@ -155,7 +155,7 @@ fn run(cli: Cli) -> Result<serde_json::Value> {
 }
 
 fn dkg_round1(index: u16, max_signers: u16, min_signers: u16) -> Result<serde_json::Value> {
-    let mut rng = thread_rng();
+    let mut rng = rng();
     let identifier = frost::Identifier::try_from(index)
         .context("invalid participant index")?;
 
@@ -242,7 +242,7 @@ fn dkg_round3(
 }
 
 fn sign_round1(key_package_str: &str) -> Result<serde_json::Value> {
-    let mut rng = thread_rng();
+    let mut rng = rng();
     let key_package: frost::keys::KeyPackage =
         serde_json::from_str(key_package_str)
             .context("failed to parse key_package JSON")?;

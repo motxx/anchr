@@ -25,13 +25,31 @@ do
     #   RUSTSEC-2025-0134 are TLSNotary alpha transitive maintenance
     #   advisories. These stay visible here while vulnerability advisories
     #   such as rustls-webpki remain gating.
-    cargo audit --deny warnings \
-      --ignore RUSTSEC-2023-0089 \
-      --ignore RUSTSEC-2026-0097 \
-      --ignore RUSTSEC-2025-0141 \
-      --ignore RUSTSEC-2024-0388 \
-      --ignore RUSTSEC-2024-0436 \
+    audit=(cargo audit --deny warnings
+      --ignore RUSTSEC-2023-0089
+      --ignore RUSTSEC-2026-0097
+      --ignore RUSTSEC-2025-0141
+      --ignore RUSTSEC-2024-0388
+      --ignore RUSTSEC-2024-0436
       --ignore RUSTSEC-2025-0134
+    )
+
+    # In dalek 4.1.3 the affected AVX-512 backend only compiles on nightly.
+    # Match the finding itself so a second affected version still fails.
+    if [[ "$crate" == crates/tlsn-prover || "$crate" == crates/tlsn-server ]]; then
+      if [[ -z "${RUSTC_BOOTSTRAP:-}" ]] && "${RUSTC:-rustc}" -vV | grep -E '^release: [0-9]+\.[0-9]+\.[0-9]+$' >/dev/null; then
+        if report=$("${audit[@]}" --json); then
+          exit 0
+        fi
+        if jq -e '[.vulnerabilities.list[] | select(.advisory.id == "RUSTSEC-2026-0620")
+                   | [.package.name, .package.version]] | unique == [["curve25519-dalek", "4.1.3"]]' \
+            <<< "$report" >/dev/null; then
+          echo "RUSTSEC-2026-0620: curve25519-dalek 4.1.3 uses the unaffected stable backend."
+          audit+=(--no-fetch --ignore RUSTSEC-2026-0620)
+        fi
+      fi
+    fi
+    "${audit[@]}"
   )
 done
 
