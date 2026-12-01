@@ -1,196 +1,133 @@
-# Anchr
+<h1 align="center">Anchr</h1>
+
+<p align="center"><strong>A protocol for exchanging verifiable work for payment between people and AI agents.</strong></p>
 
 [![CI](https://github.com/motxx/anchr/actions/workflows/ci.yml/badge.svg)](https://github.com/motxx/anchr/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Specs: CC0](https://img.shields.io/badge/Specs-CC0-green.svg)](specs/LICENSE)
 
-Anchr is an SDK for verifiable paid requests. A Customer publishes a payment
-budget, selects one Provider, and locks payment for that Provider's Requested
-Payment Amount. The Provider returns work with proof, and the Provider can
-redeem only after a trusted Oracle accepts the proof. It removes the pay-first /
-deliver-first deadlock for verifiable off-chain work.
+Anchr is designed for a future where AI agents hold their own keys, manage
+their own budgets, and routinely hire others. When a step in its plan calls
+for someone else's capabilities, an agent can request the work from a person
+or another agent, specify the proof it will accept, and set a budget. Either
+party can be a person or an AI agent.
 
-The public deliverables are `@anchr/sdk` for application developers and
-`@anchr/protocol` for implementing the Anchr specifications. Anchr is not a hosted
-service; each app chooses its own relay, mint, oracle, and notary.
+![Someone else supplies a missing step in the customer’s plan and can redeem payment once the Oracle accepts the proof.](docs/images/work-in-a-plan.svg)
 
-It combines:
+*Anchr connects the two sides through a request, delivery of work with proof,
+and payment on proof acceptance. The provider does the work. The customer
+decides whether the result is fit to use.*
 
-- **Nostr** for peer discovery and request/response transport
-- **Cashu HTLCs** for Payment Locks and automatic refunds
-- **Oracle verification** for TLSNotary, C2PA/GPS images, or application-specific proofs
+**Status:** Experimental and testnet-focused.
 
-> **Status:** experimental and testnet-focused. See the
-> [threat model](docs/threat-model.md) before treating any flow as production
-> infrastructure.
+## How it works
 
-## How It Works
+1. The **Customer** announces a paid request on a Nostr relay. The public
+   notice includes the budget and the Proof Schema, which identifies the kind
+   of evidence required.
+2. A **Provider** offers a price. The Customer selects one offer, locks the
+   agreed amount at a Cashu mint, and sends the selected Provider the detailed
+   requirements and payment information in an encrypted message. The Provider
+   checks the lock before starting work.
+3. The Provider returns the work with proof. The **Oracle** checks the proof
+   against the agreed rules. If it accepts the proof, it releases the secret
+   the Provider needs to collect payment. If the payment remains unclaimed at
+   timeout, the Customer can claim a refund.
+
+![The customer application chooses a step to delegate and decides how to use the result. In the Anchr exchange, the Provider returns work with proof. The Oracle verifies the proof for payment release.](docs/images/verifiable-exchange.svg)
+
+<details>
+<summary>Follow the messages in one paid request</summary>
 
 ```mermaid
 sequenceDiagram
-    autonumber
     participant Customer
     participant Relay as Nostr Relay
     participant Provider
     participant Oracle
     participant Mint as Cashu Mint
-
-    Customer->>Relay: Publish Request Notice with Payment Budget
-    Relay-->>Provider: Deliver Request Notice
-    Provider->>Relay: Publish offer
+    Customer->>Relay: Send encrypted hash request for this exchange
+    Relay-->>Oracle: Deliver hash request
+    Oracle->>Relay: Send encrypted hash response
+    Relay-->>Customer: Deliver hash of the unlock secret
+    Customer->>Relay: Publish notice with budget and Proof Schema
+    Relay-->>Provider: Deliver public notice
+    Provider->>Relay: Publish offer with price
     Relay-->>Customer: Deliver offer
-    Customer->>Oracle: Request payment hash commitment
-    Oracle-->>Customer: Return hash commitment
-    Customer->>Mint: Lock selected offer amount
-    Customer->>Relay: Select Provider and deliver Payment Lock
+    Customer->>Mint: Lock the selected offer amount using the hash
+    Customer->>Relay: Publish selection with encrypted requirements and payment information
     Relay-->>Provider: Deliver selection
-    Provider->>Provider: Verify Payment Lock before work
-    Provider->>Provider: Produce work and proof
-    Provider->>Oracle: Submit proof for verification
-
+    Provider->>Provider: Verify the lock before starting work
+    Provider->>Relay: Publish one result event with two encrypted payloads
+    Relay-->>Customer: Deliver result event (Customer reads work and proof)
+    Relay-->>Oracle: Deliver same event (Oracle reads verification payload)
     alt Proof accepted before timeout
-        Oracle-->>Provider: Release unlock secret
-        Provider->>Mint: Redeem HTLC
-    else No valid proof before timeout
-        Customer->>Mint: Refund after timeout
+        Oracle->>Relay: Send encrypted unlock secret
+        Relay-->>Provider: Deliver encrypted secret
+        Provider->>Mint: Redeem payment
+    else Lock remains unredeemed at timeout
+        Customer->>Mint: Claim refund
     end
 ```
 
-The Oracle never holds funds. It only controls whether the unlock secret is
-released, so oracle trust still matters. Use solo oracles for simple flows, or a
-FROST threshold signer when the trust assumption should be split.
+</details>
 
-## Trust Assumptions
+## Try a paid request locally
 
-Anchr removes the pay-first / deliver-first deadlock, but it is not fully
-trustless. Production deployments must choose and monitor two trust roots:
-
-- **Oracle release authority:** INV-02 guarantees that the honest SDK Oracle
-  wrapper does not release the Cashu HTLC preimage when verification fails. A
-  malicious solo Oracle, or a colluding FROST threshold, can still sign the
-  wrong outcome outside that wrapper.
-- **Cashu Mint custody:** the current settlement path trusts one Cashu Mint for
-  solvency and HTLC enforcement. The Mint layer alternatives and their tradeoffs
-  are tracked in the threat model.
-
-## Example Uses
-
-- Pay an account holder to query a private API and return the response with a
-  TLSNotary attestation.
-- Pay a field worker to submit a C2PA-signed photo whose manifest binds GPS to
-  the requested location.
-- Pay someone to prove an account fact such as contribution count, karma, or
-  account age without exposing the whole account.
-- Build application-specific proof flows behind your own Proof Schema URL and Oracle
-  policy.
-
-## Install
+With [Deno](https://deno.com/) installed, run the
+[paid request simulation](examples/paid-request-simulation/). The smoke test follows one request
+from offer to payment using sample proof and simulated funds.
 
 ```sh
-deno add @anchr/sdk
-# or
-npm i @anchr/sdk
+git clone https://github.com/motxx/anchr
+cd anchr
+deno task --cwd examples/paid-request-simulation smoke
 ```
 
-You also need deployment-owned infrastructure: a Cashu mint URL, Nostr relay
-URL, oracle pubkey, and Provider Nostr secret key. TLSNotary-based schemas
-also need a notary.
+## Trust model
 
-## Quick Start
+| What the Customer relies on | What to check |
+| --- | --- |
+| The evidence answers the question being asked. | TLSNotary can attest to a web server's response. A C2PA image schema can check signed location data attached to a photograph. Choose a [Proof Schema](specs/proof-schemas.md) whose verification rules cover the fact you need. |
+| The Oracle enforces the agreed rules. | Choose an Oracle you trust to release the secret only after successful verification. |
+| The Cashu mint honors the lock. | Choose a mint you trust to hold the funds and enforce redemption and refund conditions. |
 
-From a clean checkout (with [Deno](https://deno.com/) installed), publish a
-Request Notice to a relay you choose and read it back:
+See the [threat model](docs/threat-model.md) for the assumptions behind each exchange.
+
+## Use Anchr in your application
+
+### Publish a request to a relay
+
+From the repository root, replace the example URL with a writable Nostr relay.
+The [quick start](examples/quick-start/) publishes a public Request Notice and
+reads it back. This step requires no funds.
 
 ```sh
-git clone https://github.com/motxx/anchr && cd anchr
 NOSTR_RELAYS=wss://your-relay.example deno run --allow-net --allow-env examples/quick-start/main.ts
 ```
 
-The command builds a kind `5300` Request Notice with the SDK under a fresh
-ephemeral keypair, publishes it to your relay, and prints the notice the relay
-echoes back. No payment is locked: the notice carries only
-public discovery fields, and the full payment-locked exchange is the
-[`paid-request-simulation`](examples/paid-request-simulation/) lesson. A
-deterministic smoke test covers the same code path in CI without contacting
-any third-party relay (see
-[`examples/quick-start/`](examples/quick-start/)).
+### Build an application
 
-## Customer API Sketch
+Develop against the SDK in this repository’s Deno workspace. The
+[simulation source](examples/paid-request-simulation/mod.ts) shows how to
+import `@anchr/sdk`, request work, and handle it as a Provider.
+For setup, see the SDK guides for the [Customer](packages/sdk/README.md#customer),
+[Provider](packages/sdk/README.md#provider), and [Oracle](packages/sdk/README.md#oracle). For a live exchange, choose a Nostr relay, a Cashu mint,
+and an Oracle you trust. TLSNotary requests also require a notary.
 
-```ts
-import {
-  createCashuClient,
-  createCustomer,
-  createRelayClient,
-  ProofSchema,
-  type CashuProof,
-} from "@anchr/sdk";
+### Implement the protocol
 
-const mintUrl = "https://mint.test.example";
-const relayUrls = ["wss://relay.test.example"];
-const oraclePubkey = "npub1exampleoraclepubkey";
-const cashuProofsFromYourWallet: CashuProof[] = [];
+Start with the [protocol specifications](specs/) for the Nostr messages,
+Cashu payment conditions, and Proof Schemas. TypeScript implementations can
+use [`@anchr/protocol`](packages/protocol/) to build and parse messages.
 
-const customer = createCustomer({
-  // The Oracle hash bootstrap rides the relay as NIP-44 DMs by default
-  // (`createNostrOracleClient`); pass `client:` with your own `OracleClient`
-  // to override the transport.
-  oracles: [{ pubkey: oraclePubkey }],
-  relays: relayUrls,
-  mint: mintUrl,
-  cashuClient: createCashuClient({ mintUrl }),
-  relayClient: createRelayClient(relayUrls),
-});
+## Related
 
-const { data, proof, providerPubkey } = await customer.request({
-  spec: {
-    schema: ProofSchema.TlsnV1,
-    predicate: {
-      target: "https://api.github.com/users/alice",
-      conditions: [{ path: "$.public_repos", op: ">", value: 10 }],
-    },
-  },
-  payment: { maxAmount: 1000 },
-  fundingProofs: cashuProofsFromYourWallet,
-});
-```
-
-For the full Customer, Provider, Oracle, payment, proof, and testing APIs, see
-[`packages/sdk/README.md`](packages/sdk/README.md). For protocol message formats and
-Proof Schema identifiers, use `@anchr/protocol` and [`specs/`](specs/).
-
-## Repository Map
-
-| Area | Paths | Role |
-| --- | --- | --- |
-| SDK | [`packages/sdk/`](packages/sdk/) | Customer, Provider, Oracle, payment, proof, attachment, adapter, and testing helpers. |
-| Protocol | [`packages/protocol/`](packages/protocol/), [`specs/`](specs/) | Nostr events, Cashu settlement fields, Proof Schema identifiers, validators, and protocol types. |
-| Native helpers | [`crates/`](crates/) | Rust binaries used by FROST and TLSNotary tooling. |
-
-See [`docs/architecture.md`](docs/architecture.md) for package boundaries and
-public-surface policy.
-
-## Examples
-
-Status labels are defined in
-[`docs/universality-boundaries.md`](docs/universality-boundaries.md#example-status-vocabulary).
-
-| Example | Status | Lesson |
-| --- | --- | --- |
-| [`quick-start`](examples/quick-start/) | Testnet | Publish a Request Notice to a real relay with SDK-built events and read it back. |
-| [`paid-request-simulation`](examples/paid-request-simulation/) | Simulation | Compose Customer, Provider, Oracle, payment, proof, attachment, and adapter boundaries through public SDK imports. |
-
-New examples must be tiny lessons for verifiable paid requests and must use
-only `@anchr/sdk` or `@anchr/protocol` for Anchr imports.
-
-## More Detail
-
-- [Documentation index](docs/README.md) - public docs and maintainer workflow
-- [Architecture](docs/architecture.md) - layer boundaries and design notes
-- [Threat model](docs/threat-model.md) - trust assumptions and mitigations
-- [Protocol format specification](specs/) - message formats, event kinds, and payloads
-- [Contributing](CONTRIBUTING.md) - local stack and test commands
+- [Architecture](docs/architecture.md) describes package responsibilities.
+- [Documentation index](docs/README.md) covers deployment and operation.
+- [Contributing](CONTRIBUTING.md) explains how to run local checks.
 
 ## License
 
-Code: [MIT](LICENSE). Specs: [CC0](specs/LICENSE), so anyone may implement them.
+The code is licensed under [MIT](LICENSE). The specifications are dedicated
+to the public domain under [CC0](specs/LICENSE).
