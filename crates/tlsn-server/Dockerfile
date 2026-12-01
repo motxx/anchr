@@ -4,7 +4,9 @@ WORKDIR /build
 COPY Cargo.toml ./
 COPY Cargo.lock ./
 COPY src/ src/
-RUN cargo build --locked --release --bin tlsn-server
+# The dalek audit exception applies only to stable Rust builds.
+RUN rustc -vV | grep -Eq '^release: [0-9]+\.[0-9]+\.[0-9]+$' && \
+    cargo build --locked --release --bin tlsn-server
 
 FROM debian:bookworm-slim@sha256:67b30a61dc87758f0caf819646104f29ecbda97d920aaf5edc834128ac8493d3
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates tor && rm -rf /var/lib/apt/lists/*

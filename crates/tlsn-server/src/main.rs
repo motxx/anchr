@@ -17,6 +17,7 @@ use tokio::net::TcpListener;
 use tokio::sync::{Mutex, oneshot};
 use tokio_util::compat::TokioAsyncReadCompatExt;
 
+use k256::elliptic_curve::Generate;
 use tlsn::{
     attestation::{
         request::Request as AttestationRequest,
@@ -555,7 +556,7 @@ async fn handle_tcp_attest(mut tcp: tokio::net::TcpStream, sid: [u8; 16], store:
         }
     };
 
-    let signing_key = k256::ecdsa::SigningKey::random(&mut rand::thread_rng());
+    let signing_key = k256::ecdsa::SigningKey::generate();
     let signer = Box::new(Secp256k1Signer::new(&signing_key.to_bytes())?);
     let mut provider = CryptoProvider::default();
     provider.signer.set_signer(signer);

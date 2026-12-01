@@ -17,6 +17,7 @@ use tokio::{
 };
 use tokio_util::compat::{FuturesAsyncReadCompatExt, TokioAsyncReadCompatExt};
 
+use k256::elliptic_curve::Generate;
 use tlsn::{
     attestation::{
         presentation::Presentation,
@@ -269,7 +270,7 @@ fn build_attestation_from_server_data(
     let server_ephemeral_key = bincode::deserialize(&eph_key_bytes)?;
     let transcript_commitments = bincode::deserialize(&commitments_bytes)?;
 
-    let signing_key = k256::ecdsa::SigningKey::random(&mut rand::thread_rng());
+    let signing_key = k256::ecdsa::SigningKey::generate();
     let signer = Box::new(Secp256k1Signer::new(&signing_key.to_bytes())?);
     let mut provider = CryptoProvider::default();
     provider.signer.set_signer(signer);
@@ -821,7 +822,7 @@ async fn run_verifier<S: AsyncWrite + AsyncRead + Send + Sync + Unpin + 'static>
 
     let request = request_rx.await?;
 
-    let signing_key = k256::ecdsa::SigningKey::random(&mut rand::thread_rng());
+    let signing_key = k256::ecdsa::SigningKey::generate();
     let signer = Box::new(Secp256k1Signer::new(&signing_key.to_bytes())?);
     let mut provider = CryptoProvider::default();
     provider.signer.set_signer(signer);
