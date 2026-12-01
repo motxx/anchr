@@ -30,6 +30,11 @@ unless a section is explicitly marked for one agent.
 
 ## Authoring rules
 
+Follow [AI Hero's guide to writing for agents](https://www.aihero.dev/skills-writing-for-agents)
+when creating or revising a `SKILL.md`. For skills the agent selects, put the
+invocation conditions in the frontmatter description. Write the body as
+instructions with an observable completion condition.
+
 - A skill owns judgment: rubrics, decision heuristics, and workflow
   discipline. Repository facts that another file already owns — issue format
   (`docs/issues/README.md`), deterministic lint rules (`scripts/arch-lint.ts`),
