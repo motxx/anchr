@@ -21,23 +21,16 @@ the deployment trusts its chosen Mint for solvency and HTLC enforcement. Use
 explicit Oracle whitelists, threshold signing where appropriate, and deployment
 owned Mint policy before treating a flow as production infrastructure.
 
-## Install
+## Run from the workspace
+
+From the repository root, run the example against the local SDK:
 
 ```sh
-deno add @anchr/sdk
-# or
-npm i @anchr/sdk
+deno task --cwd examples/paid-request-simulation smoke
 ```
 
-Workspace consumers can also pin the Deno import map directly:
-
-```jsonc
-{
-  "imports": {
-    "@anchr/sdk": "jsr:@anchr/sdk@^0.0.1"
-  }
-}
-```
+The [example source](../../examples/paid-request-simulation/mod.ts) imports
+`@anchr/sdk` through the Deno workspace.
 
 ## Customer
 
@@ -78,6 +71,12 @@ console.log(result.data, result.proof, result.providerPubkey);
 // Close the relay pool when done (mirrors Provider.stop()).
 await customer.close();
 ```
+
+`customer.request()` returns when the selected Provider’s result arrives. It proceeds
+independently of the Oracle’s payment decision. To check the proof before using
+`result.data`, configure a matching `verifierAdapters` entry. If that verifier
+rejects the proof, the request throws. With no matching verifier, the SDK
+returns the data and proof for the application to evaluate.
 
 For a multi-oracle whitelist, keep `oracles` as the trust policy; entries use
 the relay-DM bootstrap:
@@ -145,6 +144,16 @@ Provider implementations must verify the selected Payment Lock before
 irreversible work and keep redeem decisions narrower than clean-settlement or
 audit decisions. The normative rules live in `specs/paid-request-exchange.md`
 and `docs/threat-model.md`.
+
+## Oracle
+
+Use `createOracleNostrService` from `@anchr/sdk/adapters/nostr` with the
+Oracle’s persistent identity and a relay client. In the hosting application,
+use `generateRequestHash` to obtain the payment hash, pass the agreed
+requirements to `watchRequest`, and call `recordSelectedProvider` when the
+Customer selects an offer. The service verifies the submitted proof before
+sending the unlock secret. See the [service configuration](src/adapters/nostr/oracle-service.ts)
+and the [relay integration example](src/adapters/nostr/oracle-service.integration.test.ts).
 
 ## Proofs
 

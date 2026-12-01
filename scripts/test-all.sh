@@ -225,7 +225,8 @@ run_docker_tests() {
     return
   fi
   echo "  Starting tlsn-verifier..."
-  if ! docker compose up -d tlsn-verifier 2>&1; then
+  # The TLSN E2E oracle pins the public key for scalar 1.
+  if ! ANCHR_TLSN_NOTARY_PRIVATE_KEY_HEX="$(printf '%064d' 1)" docker compose up -d tlsn-verifier 2>&1; then
     fail "tlsn-verifier start"
     return
   fi

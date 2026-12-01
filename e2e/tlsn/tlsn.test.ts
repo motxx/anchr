@@ -29,9 +29,8 @@ import process from "node:process";
 
 const VERIFIER_HOST = process.env.TLSN_VERIFIER_HOST ?? "localhost:7046";
 const VERIFIER_WS_PORT = process.env.TLSN_VERIFIER_WS_PORT ?? "7047";
-const VERIFIER_WS_URL = `ws://${
-  VERIFIER_HOST.split(":")[0] ?? "localhost"
-}:${VERIFIER_WS_PORT}`;
+const verifierEndpoint = new URL(`tcp://${VERIFIER_HOST}`);
+const VERIFIER_WS_URL = `ws://${verifierEndpoint.hostname}:${VERIFIER_WS_PORT}`;
 const REQUIRE_CORE_INFRA = process.env.TLSN_E2E_REQUIRE_CORE === "1";
 const __dirname = import.meta.dirname ?? new URL(".", import.meta.url).pathname;
 const PROVER_BIN = join(
@@ -114,8 +113,8 @@ function createTlsnE2eOracleRegistry() {
 async function isVerifierReachable(): Promise<boolean> {
   try {
     const conn = await Deno.connect({
-      hostname: VERIFIER_HOST.split(":")[0]!,
-      port: parseInt(VERIFIER_HOST.split(":")[1] ?? "7047", 10),
+      hostname: verifierEndpoint.hostname.replace(/^\[|\]$/g, ""),
+      port: Number(verifierEndpoint.port || 7046),
     });
     conn.close();
     return true;

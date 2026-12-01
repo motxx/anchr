@@ -432,12 +432,24 @@ async function runVerifierBinary(
       };
     }
 
+    const stdout = await new Response(proc.stdout).text();
     if (proc.exitCode !== 0) {
       const stderr = await new Response(proc.stderr).text();
-      return { signatureValid: false, error: stderr.trim().slice(0, 200) };
+      let error = stderr.trim() || `verifier exited with code ${proc.exitCode}`;
+      try {
+        const failure: unknown = JSON.parse(stdout);
+        if (
+          failure && typeof failure === "object" && "error" in failure &&
+          typeof failure.error === "string" && failure.error.trim()
+        ) {
+          error = failure.error.trim();
+        }
+      } catch {
+        // A process failure can occur before the verifier emits JSON.
+      }
+      return { signatureValid: false, error: error.slice(0, 200) };
     }
 
-    const stdout = await new Response(proc.stdout).text();
     try {
       const result = JSON.parse(stdout) as {
         valid?: boolean;

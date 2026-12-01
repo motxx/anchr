@@ -55,8 +55,10 @@ function makeRequirement(
 let mockVerifierDir: string;
 let mockVerifierPath: string;
 
-function writeMockVerifier(output: Record<string, unknown>) {
-  const script = `#!/bin/bash\necho '${JSON.stringify(output)}'`;
+function writeMockVerifier(output: Record<string, unknown>, exitCode = 0) {
+  const script = `#!/bin/bash\necho '${
+    JSON.stringify(output)
+  }'\nexit ${exitCode}`;
   writeFileSync(mockVerifierPath, script, { mode: 0o755 });
 }
 
@@ -257,6 +259,18 @@ describe("validateTlsn with mock binary", () => {
     expect(result.verifiedData?.server_name).toBe("api.coingecko.com");
     expect(result.verifiedData?.revealed_body).toBe(
       '{"bitcoin":{"usd":42000}}',
+    );
+  });
+
+  test("reports the verifier error on a nonzero exit", async () => {
+    writeMockVerifier({ valid: true, error: "notary key mismatch" }, 1);
+    const result = await validateTlsn(makeAttestation(), makeRequirement(), {
+      verifierPath: mockVerifierPath,
+      notaryPublicKey: NOTARY_PUBLIC_KEY,
+    });
+    expect(result.signatureValid).toBe(false);
+    expect(result.failures).toContain(
+      "TLSNotary: presentation signature invalid — notary key mismatch",
     );
   });
 
