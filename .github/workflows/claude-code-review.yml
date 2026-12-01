@@ -65,7 +65,7 @@ jobs:
           # Only emit fixed diagnostics. The transcript may contain private data.
           if [[ -f "$EXECUTION_FILE" ]]; then
             jq -r '
-              [.. | objects | select(.type == "result" and .is_error == true) | .result | strings] | join(" ") |
+              [.. | objects | select(.type == "result" and .is_error == true) | (.result, .errors[]?) | strings] | join(" ") |
               if test("unauthenticated|authentication|unauthorized|invalid.*token|token.*expired|not logged in|401"; "i") then
                 "::error::Claude authentication failed. Renew the repository OAuth credential."
               elif test("credit balance|billing|usage limit|rate limit|quota|429"; "i") then
