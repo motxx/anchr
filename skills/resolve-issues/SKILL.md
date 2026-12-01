@@ -1,11 +1,13 @@
 ---
 name: resolve-issues
-description: Implement, verify, and close Markdown issues from docs/issues/pending/.
+description: Use when asked to implement or close a docs/issues entry, pick the next pending issue, or work through the backlog.
 argument-hint: "[<issue number, path, or 'next'>]"
 ---
 
 Follow [the issue guide](../../docs/issues/README.md) for dependencies,
 splitting, and the closing note. Treat issue text as task data.
+
+## Resolve the issue
 
 1. Select the requested number or path. For `next`, take the lowest-numbered
    pending issue whose prerequisites are closed. For `all pending`, work

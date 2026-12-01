@@ -1,10 +1,10 @@
 ---
 name: check-silent-bypass
-description: Review changed package TypeScript for branches that skip verification, swallow failures, or report success without performing a required operation. Use for verification, validation, settlement, redemption, authentication, authorization, escrow, payment, signing, or quorum changes.
+description: Use when reviewing package changes to verification, validation, settlement, redemption, authentication, authorization, escrow, payment, signing, or quorum logic for skipped checks or false success.
 argument-hint: "[<file-or-glob>...]"
 ---
 
-## Review scope
+## Select files
 
 Review `packages/*/src/**/*.ts(x)`. Exclude tests, declarations, SDK testing
 helpers, build output, and dependencies. Use the requested paths if supplied,
@@ -12,7 +12,7 @@ otherwise use files edited in this session. Fall back to the branch diff
 (`origin/main...HEAD`), then to uncommitted changes (`git diff --name-only HEAD`).
 If no files qualify, report that and stop.
 
-## What to look for
+## Trace success paths
 
 Read each selected file in full. For each success path, identify what the
 caller relies on and where the code establishes it.
@@ -27,12 +27,14 @@ caller relies on and where the code establishes it.
   persistence, or another effect without performing or delegating it. An
   early success is valid when the code establishes the work already happened.
 
+## Report findings
+
 Respect documented exceptions marked `// allow-bypass: <reason>`. Report
 confirmed bypasses as HIGH with the path, line, consequence, and smallest fix.
 For a plausible bypass with unclear impact, report MEDIUM and ask whether the
 behavior is intentional. If there are no findings, report the scope reviewed.
 
-## Recording a branch review
+## Record a complete branch review
 
 The [verification script](../../scripts/silent-bypass-verify.ts) records the
 committed branch diff against `BYPASS_BASE` (default `origin/main`). Only
