@@ -57,7 +57,7 @@ jobs:
           components: clippy
 
       - name: Install cargo-audit (for lint:deps) and cargo-machete (Rust gate unused-dep check)
-        uses: taiki-e/install-action@5bf6ce016fd2e72eefc647cbca1e4213f65955b8 # v2.87.5
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2.90.13
         with:
           tool: cargo-audit,cargo-machete
 
