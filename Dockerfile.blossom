@@ -1,4 +1,4 @@
-FROM ghcr.io/hzrd149/blossom-server:master@sha256:3d791cef0bb87d4e94d6f14ca55cecb0bea5929070153b31ae3365b8ee07ad74
+FROM ghcr.io/hzrd149/blossom-server:master@sha256:49bd154fa87f325f4c32101ecfd626b4a84989557a81578f2b4a958c0f387dbf
 
 COPY blossom-config.yml /app/config.yml
 
